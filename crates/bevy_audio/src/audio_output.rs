@@ -6,29 +6,57 @@ use bevy_asset::{Asset, Assets};
 use bevy_ecs::{prelude::*, system::SystemParam};
 use bevy_math::Vec3;
 use bevy_transform::prelude::GlobalTransform;
-use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source, SpatialPlayer};
+use rodio::{Player, Source, SpatialPlayer};
 use tracing::warn;
 
-use crate::{AudioSink, AudioSinkPlayback};
+use crate::{output_stream::OutputStream, AudioSink, AudioSinkPlayback};
 
 /// Used internally to play audio on the current "audio device"
 #[derive(Resource)]
-pub(crate) struct AudioOutput {
-    stream: Option<MixerDeviceSink>,
+pub struct AudioOutput {
+    stream: Option<OutputStream>,
+    paused: bool,
 }
 
 impl Default for AudioOutput {
     fn default() -> Self {
-        let stream = DeviceSinkBuilder::open_default_sink()
+        let stream = OutputStream::open_default()
             .inspect_err(|_err| {
                 warn!("No audio device found.");
             })
-            .map(|mut s| {
-                s.log_on_drop(false);
-                s
-            })
             .ok();
-        Self { stream }
+        Self {
+            stream,
+            paused: false,
+        }
+    }
+}
+
+impl AudioOutput {
+    pub fn pause(&mut self) {
+        let Some(stream) = self.stream.as_ref().filter(|_| !self.paused) else {
+            return;
+        };
+
+        match stream.pause() {
+            Ok(()) => self.paused = true,
+            Err(err) => warn!("Could not pause the audio output: {err}"),
+        }
+    }
+
+    pub fn play(&mut self) {
+        let Some(stream) = self.stream.as_ref().filter(|_| self.paused) else {
+            return;
+        };
+
+        match stream.play() {
+            Ok(()) => self.paused = false,
+            Err(err) => warn!("Could not resume the audio output: {err}"),
+        }
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused
     }
 }
 

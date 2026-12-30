@@ -32,6 +32,7 @@ extern crate alloc;
 mod audio;
 mod audio_output;
 mod audio_source;
+mod output_stream;
 mod pitch;
 mod sinks;
 mod volume;
@@ -48,6 +49,7 @@ pub mod prelude {
 }
 
 pub use audio::*;
+pub use audio_output::AudioOutput;
 pub use audio_source::*;
 pub use pitch::*;
 pub use volume::*;
